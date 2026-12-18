@@ -155,7 +155,7 @@ carry only these, each marked `clapp:`:
 | `AGENTS.md` | a pointer to this file |
 | `ATTRIBUTION.md` | rows for `assets/icon.png` and `assets/icon-dock.png` |
 | `.gitignore` | `pkg/` and `*.clapp` |
-| `.github/workflows/` | upstream's removed, including ones it adds later (ast-grep, FreeBSD, Nix, SonarCloud, Windows ARM64, packaging lint, cache prune, house rules, nightly builds and service notifications so far) and Dependabot, which would open pull requests here: they would run on this fork's Actions minutes; template-clapp's CI (manual) and release (on a `clapp-v*` tag; `v*` names are upstream's) in their place |
+| `.github/workflows/` | upstream's removed, including ones it adds later (ast-grep, FreeBSD, Nix, SonarCloud, Windows ARM64, packaging lint, cache prune, house rules, nightly builds and service notifications so far) and Dependabot, which would open pull requests here: they would run on this fork's Actions minutes; one `clapp.yml` in their place (push to `main`, manual, and a `clapp-v*` tag for the release; `v*` names are upstream's). Also gone: upstream's nightly signing files, SonarCloud and CodeRabbit config |
 
 ## Build, verify, ship
 
@@ -168,7 +168,7 @@ CLATCH_STANDALONE=1 cargo run -p cadcraft -- app    # the window, without Clatch
 
 `npm run check` checks that `clatch.json`, the CLI's verbs and help, and the emitted signals
 agree. `cargo xtask ci` is upstream's own gate. `pkg/` and `*.clapp` are build output, never
-committed. Push a `clapp-v*` tag (for example `clapp-v0.1.0`, the manifest's version) and the release workflow publishes one `.clapp` per platform.
+committed. Push a `clapp-v*` tag (for example `clapp-v0.1.0`, the manifest's version) and `clapp.yml` publishes one `.clapp` per platform.
 
 Verified under a live Clatch daemon too: `clatch install`, `run`, the CLI against the
 Clatch-launched window, and `clatch stop` with unsaved work (its autosave file written seconds
@@ -182,6 +182,5 @@ release commit; before that 0.16.0, `dae4b7b`). Updating: merge
 
 ## Not done yet
 
-- **Windows** is built by the workflows but not yet run.
 - **A LISP routine the person runs** advances a slice per frame inside `logic`, so its changes
   are taken for the agent's and not signalled.

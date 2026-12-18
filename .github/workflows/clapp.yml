@@ -1,0 +1,126 @@
+name: Clapp
+
+# Tests the clapp, builds CADCraft as a Clatch app (scripts/package.sh), packs the .clapp,
+# smoke-tests the packaged CLI and uploads it. Runs on every push to main and by hand.
+# A `clapp-v*` tag also attaches the .clapp files to a GitHub release (`v*` is upstream's).
+# `clatch validate` needs the private Clatch binary and `npm run verify` a desktop session,
+# so both stay local gates. Unsigned: the macOS bundle is ad-hoc signed only.
+# scripts/check-manifest.mjs reads the `target:` keys below: every OS in the manifest's
+# `launch` must be built here.
+on:
+  push:
+    branches: [main]
+    tags: ["clapp-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clapp-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # craft-fonts is public; the window embeds its faces when CRAFT_FONTS_DIR points at it.
+  CRAFT_FONTS_REF: b076417b5880bd4154bd22f00695b1d28c6bea83
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: windows-x64
+            os: windows-latest
+          - target: macos-arm64
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash # scripts/*.sh run under Git Bash on windows-latest
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+      CRAFT_FONTS_REQUIRED: "1"
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive # clappkit, a public submodule
+          persist-credentials: false
+
+      - name: Check out craft-fonts
+        uses: actions/checkout@v5
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: clapp-${{ matrix.target }}
+          cache-on-failure: true
+
+      - name: Manifest, CLI verbs and signals agree
+        run: node scripts/check-manifest.mjs
+
+      - name: Test the clapp (cadcraft crate)
+        run: cargo test -p cadcraft --locked
+
+      - name: Build to pkg/
+        run: bash scripts/package.sh
+
+      - name: Smoke-test the packaged CLI
+        run: sh .github/smoke.sh
+
+      - name: Check the macOS bundle signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 pkg/bin/CADCraft.app
+
+      # `clatch pack` is private; a .clapp is a zip rooted at clatch.json.
+      - name: Pack the .clapp
+        id: pack
+        run: |
+          set -eu
+          id=$(node -p 'require("./clatch.json").id')
+          clapp="${id}-${{ matrix.target }}.clapp"
+          if command -v zip >/dev/null 2>&1; then
+            ( cd pkg && zip -r -q "../$clapp" . -x '*.DS_Store' )
+          else
+            ( cd pkg && 7z a -tzip -bso0 -bsp0 "../$clapp" . )
+          fi
+          [ -s "$clapp" ] || { echo "::error::the .clapp is empty"; exit 1; }
+          echo "name=$clapp" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.name }}
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: GitHub release
+    if: startsWith(github.ref, 'refs/tags/clapp-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.clapp
+          generate_release_notes: true

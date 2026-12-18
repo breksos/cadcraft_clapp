@@ -95,7 +95,7 @@ if (manifest.launch?.windows) {
 //
 // Architecture is NOT in the manifest — the asset name is the only place it is decided —
 // so this compares operating systems and nothing else.
-const releaseYml = "\.github/workflows/release.yml";
+const releaseYml = ".github/workflows/clapp.yml";
 if (fs.existsSync(path.join(ROOT, releaseYml))) {
   const shipped = new Set(
     [...read(releaseYml).matchAll(/^\s*target:\s*(macos|windows|linux)-\w+/gm)].map((m) => m[1]),
