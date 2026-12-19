@@ -176,8 +176,9 @@ before, kept for Drawing Recovery). `npm run verify` launches the window standal
 Clatch, so that run uses upstream's own settings folders.
 
 Based on CADCraft's `main` at workspace version 0.22.1 (upstream `cfe150f7`, the v0.22.1
-release commit; before that 0.16.0, `dae4b7b`). Updating: merge
-`upstream/main`, keep this fork's workflows, then re-check the commands upstream added against
+release commit; before that 0.16.0, `dae4b7b`). Updating: run
+`scripts/update-upstream.ps1`, which imports a release as one commit (never merge `upstream/main`:
+that brings upstream's history in), then re-check the commands upstream added against
 `rules.rs` and the measurements above (`cadcraft commands` shows what `run` reaches).
 
 ## Not done yet
