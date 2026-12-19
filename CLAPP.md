@@ -175,8 +175,10 @@ Clatch-launched window, and `clatch stop` with unsaved work (its autosave file w
 before, kept for Drawing Recovery). `npm run verify` launches the window standalone, outside
 Clatch, so that run uses upstream's own settings folders.
 
-Based on CADCraft's `main` at workspace version 0.22.1 (upstream `cfe150f7`, the v0.22.1
-release commit; before that 0.16.0, `dae4b7b`). Updating: run
+Based on CADCraft release v0.22.1 (upstream `298515c`; an earlier import of `main` at
+`cfe150f7` and, before that, 0.16.0 `dae4b7b`). Moving from `cfe150f7` to the release changed only
+the DXF reader and writer (`crates/io`, `crates/doc`): no command was added, so `rules.rs` and the
+verbs are unchanged. Updating: run
 `scripts/update-upstream.ps1`, which imports a release as one commit (never merge `upstream/main`:
 that brings upstream's history in), then re-check the commands upstream added against
 `rules.rs` and the measurements above (`cadcraft commands` shows what `run` reaches).
